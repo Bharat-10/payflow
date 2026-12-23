@@ -1,0 +1,13 @@
+server:
+  port: ${PORT:8085}
+
+spring:
+  application:
+    name: bank-simulator
+
+bank:
+  latency-ms: ${BANK_LATENCY_MS:50}
+  failure-rate: ${BANK_FAILURE_RATE:0.0}
+
+test-merchant:
+  failure-rate: ${WEBHOOK_FAILURE_RATE:0.3}

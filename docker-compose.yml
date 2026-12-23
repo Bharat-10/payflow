@@ -1,14 +1,13 @@
-# Infrastructure only. The 5 Spring Boot services run from IntelliJ or start-services.ps1.
-# Stop the url-shortener / streamly containers first: Redis (6379) and Kafka (9092) use the same ports.
+# MySQL, Redis and Kafka for local development. The services themselves run via scripts/start-services.ps1.
 services:
   mysql:
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: root
-    ports: ["3307:3306"]          # 3307 on your laptop, so it never clashes with a Windows MySQL on 3306
+    ports: ["3307:3306"]   # 3307 to avoid clashing with a local MySQL install
     volumes:
       - payflow-mysql:/var/lib/mysql
-      - ./infra/mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
   redis:
     image: redis:7.4

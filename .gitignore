@@ -4,4 +4,6 @@ target/
 .vscode/
 .env
 *.log
-load-tests/results/*.json
+backend/load-tests/results/*.json
+frontend/node_modules/
+frontend/dist/
