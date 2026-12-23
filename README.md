@@ -101,10 +101,10 @@ containers using them first.
 cd backend; .\mvnw.cmd -DskipTests package; cd ..
 cd frontend; npm install; cd ..
 
-.\scripts\start-services.ps1    # starts Docker infra, the 5 services and the dashboard
+.\scripts\start-services.ps1    # or double-click start.bat: Docker infra, the 5 services and the dashboard
                                 # then open http://localhost:5173
 .\scripts\demo.ps1              # scripted walkthrough: pay, retry, capture, refund, ledger, webhooks
-.\scripts\stop-services.ps1
+.\scripts\stop-services.ps1     # or double-click stop.bat
 
 cd backend; .\mvnw.cmd test     # unit tests
 ```
