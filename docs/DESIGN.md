@@ -1,7 +1,6 @@
 # PayFlow design notes
 
-This document explains *why* PayFlow is built the way it is: the request flows, what happens when each
-piece fails, and the trade-offs I chose. Read the README first for the overview.
+Request flows, what happens when each piece fails, and the trade-offs behind them.
 
 ---
 
@@ -19,8 +18,8 @@ Client ──POST /v1/payments (Idempotency-Key: K)──> payment-service
   8. OutboxRelay          outbox row -> Kafka payment.events -> ledger-service, webhook-service
 ```
 
-**Why three short transactions instead of one?** Step 5 can take up to 3 seconds. Holding a DB connection
-that long would let 20 slow bank calls exhaust the whole connection pool and stall every other request.
+Why three short transactions instead of one: step 5 can take up to 3 seconds, and holding a DB connection that long
+means 20 slow bank calls would exhaust the pool and stall every other request.
 
 ### What if something fails?
 
@@ -45,8 +44,8 @@ that long would let 20 slow bank calls exhaust the whole connection pool and sta
 - **Bank capture fails:** back to `AUTHORIZED` and 502. The merchant can retry; the bank's capture is idempotent.
 - **Crash while CAPTURING:** the Reconciler checks the bank's captured amount and finishes or reverts.
 
-**Why optimistic, not pessimistic (`SELECT ... FOR UPDATE`) locking?** Conflicts on one payment are rare.
-Optimistic locking costs nothing when there's no conflict and never holds row locks while we wait on the bank.
+Optimistic rather than pessimistic (`SELECT ... FOR UPDATE`) locking because conflicts on a single payment are rare,
+and it never holds row locks while waiting on the bank.
 
 ---
 
@@ -93,7 +92,7 @@ So the sum of **all** balances is always exactly 0, which `GET /ledger/verify` c
 | Refund commit 50 | merchant refund_hold 50 | bank_clearing 50 |
 | Refund release 50 | merchant refund_hold 50 | merchant available 50 |
 
-Money is always a `long` in paise. `0.1 + 0.2 != 0.3` in floating point, and that error is unacceptable for money.
+Money is always a `long` in paise; floating point is never used for amounts.
 
 ---
 
@@ -122,7 +121,7 @@ rejecting every merchant.
 
 ## 7. Performance: gap locks in the outbox
 
-The first load test showed p95 = 1.8 s. Reading MySQL's locking rules explained it: the relay's
+The first load test showed p95 = 1.8 s. The cause turned out to be InnoDB locking: the relay's
 `SELECT ... WHERE published_at IS NULL ORDER BY id LIMIT 100 FOR UPDATE` scans to the end of the "unpublished"
 range of the index. Under REPEATABLE READ, InnoDB locks the **gap** after the last row it reads, which is exactly
 where every new unpublished event gets inserted. So each payment's outbox `INSERT` waited for the relay's
@@ -130,7 +129,7 @@ transaction, and that transaction was slow because it sent to Kafka one event at
 
 Fixes: READ COMMITTED (InnoDB takes no gap locks for these reads), and sending the whole batch to Kafka
 asynchronously before waiting for acks. Result: 89 -> 147 payments/s, p95 1,768 -> 421 ms.
-Is READ COMMITTED safe here? Yes: correctness never relied on repeatable reads. Double spending is prevented by
+READ COMMITTED is safe here because correctness never relied on repeatable reads. Double spending is prevented by
 UNIQUE constraints, `@Version` optimistic locking and `SKIP LOCKED` row claims, all of which work the same way under
 READ COMMITTED.
 

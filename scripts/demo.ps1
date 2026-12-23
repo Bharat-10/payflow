@@ -1,4 +1,4 @@
-# End-to-end walkthrough of PayFlow. Run after start-services.ps1 and wait until all 5 windows show "Started".
+# End-to-end walkthrough against locally running services.
 $ErrorActionPreference = "Stop"
 $M = "http://localhost:8081"; $P = "http://localhost:8082"; $L = "http://localhost:8083"
 $W = "http://localhost:8084"; $B = "http://localhost:8085"
