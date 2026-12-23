@@ -6,7 +6,7 @@ import { Button, ErrorText, Input, Mono, StatusBadge } from './ui'
 function PaymentDetails({ payment }) {
   const queryClient = useQueryClient()
   const refundable = payment.capturedAmount - payment.refundedAmount
-  const [amount, setAmount] = useState(String(refundable / 100))
+  const [amount, setAmount] = useState(String(Math.floor(refundable / 2) / 100))
 
   const refunds = useQuery({
     queryKey: ['refunds', payment.id],
@@ -44,15 +44,19 @@ function PaymentDetails({ payment }) {
           </form>
         )}
         <ErrorText error={refund.error} />
+        <p className="pt-1 text-xs text-slate-500">Refunds come out of your available balance, and the 2% fee isn't returned.</p>
       </div>
       <div>
         <p className="mb-2 text-xs font-medium text-slate-500">Refunds (SAGA progress, live)</p>
         {refunds.data?.length ? (
           <ul className="space-y-1.5 text-sm">
             {refunds.data.map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-md bg-white px-3 py-1.5 ring-1 ring-slate-200">
-                <span>{rupees(r.amount)} <Mono>{r.id}</Mono></span>
-                <StatusBadge status={r.status} />
+              <li key={r.id} className="rounded-md bg-white px-3 py-1.5 ring-1 ring-slate-200">
+                <div className="flex items-center justify-between">
+                  <span>{rupees(r.amount)} <Mono>{r.id}</Mono></span>
+                  <StatusBadge status={r.status} />
+                </div>
+                {r.failureReason && <p className="mt-0.5 text-xs text-rose-700">{r.failureReason.replaceAll('_', ' ')}</p>}
               </li>
             ))}
           </ul>
